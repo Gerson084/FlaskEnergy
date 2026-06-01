@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}Crear Subestación - EnergyGrid{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <h1 class="display-5 mb-4">
+                <i class="fas fa-plus-circle text-success"></i> Crear Nueva Subestación
+            </h1>
+
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Datos de la Subestación</h5>
+                </div>
+                <div class="card-body">
+                    {% if error %}
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="fas fa-exclamation-circle"></i> {{ error }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endif %}
+
+                    <form method="POST" class="needs-validation">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="id" class="form-label">
+                                    <i class="fas fa-tag"></i> ID de Subestación *
+                                </label>
+                                <input type="text" class="form-control" id="id" name="id" required 
+                                       placeholder="Ej: SSS001" pattern="^[a-zA-Z0-9_-]+$"
+                                       title="Solo letras, números, guiones y guiones bajos">
+                                <small class="text-muted">Identificador único</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="nombre" class="form-label">
+                                    <i class="fas fa-project-diagram"></i> Nombre de Subestación *
+                                </label>
+                                <input type="text" class="form-control" id="nombre" name="nombre" required 
+                                       placeholder="Ej: Subestación San Salvador Central">
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="distrito" class="form-label">
+                                    <i class="fas fa-map-marked-alt"></i> Distrito *
+                                </label>
+                                <select class="form-select" id="distrito" name="distrito" required>
+                                    <option value="">-- Selecciona un distrito --</option>
+                                    {% for distrito in distritos %}
+                                    <option value="{{ distrito.id }}">{{ distrito.nombre }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="capacidad_kw" class="form-label">
+                                    <i class="fas fa-tachometer-alt"></i> Capacidad (kW) *
+                                </label>
+                                <input type="number" class="form-control" id="capacidad_kw" name="capacidad_kw" required
+                                       placeholder="Ej: 5000" min="0" step="0.01">
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="latitud" class="form-label">
+                                    <i class="fas fa-compass"></i> Latitud *
+                                </label>
+                                <input type="number" class="form-control" id="latitud" name="latitud" required step="0.0001"
+                                       placeholder="Ej: 13.6929" min="-90" max="90">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="longitud" class="form-label">
+                                    <i class="fas fa-compass"></i> Longitud *
+                                </label>
+                                <input type="number" class="form-control" id="longitud" name="longitud" required step="0.0001"
+                                       placeholder="Ej: -89.2182" min="-180" max="180">
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="voltaje" class="form-label">
+                                    <i class="fas fa-bolt"></i> Voltaje *
+                                </label>
+                                <input type="text" class="form-control" id="voltaje" name="voltaje" required
+                                       placeholder="Ej: 13.8 kV" value="13.8 kV">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="frecuencia" class="form-label">
+                                    <i class="fas fa-wave-square"></i> Frecuencia *
+                                </label>
+                                <input type="text" class="form-control" id="frecuencia" name="frecuencia" required
+                                       placeholder="Ej: 60 Hz" value="60 Hz">
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="ano_instalacion" class="form-label">
+                                    <i class="fas fa-calendar"></i> Año de Instalación *
+                                </label>
+                                <input type="number" class="form-control" id="ano_instalacion" name="ano_instalacion" required
+                                       placeholder="Ej: 2015" min="1900" max="2099">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="estado_operativo" class="form-label">
+                                    <i class="fas fa-cog"></i> Estado Operativo *
+                                </label>
+                                <select class="form-select" id="estado_operativo" name="estado_operativo" required>
+                                    <option value="activa">Activa</option>
+                                    <option value="inactiva">Inactiva</option>
+                                    <option value="mantenimiento">Mantenimiento</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('subestaciones.listar') }}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-check"></i> Crear Subestación
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,850 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - EnergyGrid{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h1 class="display-4">
+                <i class="fas fa-tachometer-alt text-primary"></i> Dashboard de Control
+            </h1>
+            <p class="text-muted">Bienvenido, {{ user.nombre_completo }}. Última actualización: <span id="last-update">--:--</span></p>
+        </div>
+    </div>
+
+    <!-- Tarjetas de Estadísticas -->
+    <div class="row mb-4">
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card border-primary shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-1">Distritos</p>
+                            <h3 class="text-primary mb-0">{{ total_distritos }}</h3>
+                        </div>
+                        <i class="fas fa-map-marked-alt fa-3x text-primary opacity-25"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card border-success shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-1">Subestaciones</p>
+                            <h3 class="text-success mb-0">{{ total_subestaciones }}</h3>
+                        </div>
+                        <i class="fas fa-plug fa-3x text-success opacity-25"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card border-warning shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-1">Consumo Promedio</p>
+                            <h3 class="text-warning mb-0"><span id="avg-consumption">--</span>%</h3>
+                        </div>
+                        <i class="fas fa-chart-line fa-3x text-warning opacity-25"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="card border-danger shadow-sm h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="text-muted mb-1">Sobrecarga</p>
+                            <h3 class="text-danger mb-0"><span id="overload-count">0</span></h3>
+                        </div>
+                        <i class="fas fa-exclamation-triangle fa-3x text-danger opacity-25"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mapa y Gráficas -->
+    <div class="row mb-4">
+        <div class="col-lg-8">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-map"></i> Mapa de Subestaciones (Actualización en Tiempo Real)
+                    </h5>
+                </div>
+                <div class="card-body p-0">
+                    <div id="map" style="height: 500px; border-radius: 0 0 0.25rem 0.25rem;"></div>
+                </div>
+                <div class="card-footer text-muted small">
+                    <i class="fas fa-circle text-success"></i> Verde: <50% | 
+                    <i class="fas fa-circle text-warning"></i> Amarillo: 50-75% | 
+                    <i class="fas fa-circle" style="color: #FFA500;"></i> Naranja: 75-90% | 
+                    <i class="fas fa-circle text-danger"></i> Rojo: >90%
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list"></i> Top Distritos por Consumo
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div id="top-distritos"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gráficas de Consumo -->
+    <div class="row mb-4">
+        <div class="col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-line"></i> Consumo en Tiempo Real (últimas 2 horas)
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="consumptionChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-doughnut"></i> Distribución de Carga
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="distributionChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Últimas Acciones -->
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history"></i> Últimas Acciones del Sistema
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover table-sm mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Hora</th>
+                                    <th>Usuario</th>
+                                    <th>Acción</th>
+                                    <th>Tabla</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recent-actions">
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted">Cargando...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Redistribuciones Activas -->
+<div class="row mb-4">
+    <div class="col-lg-12">
+        <div class="card shadow-sm">
+            <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-exchange-alt"></i> Redistribuciones Activas y Control de Sobrecarga
+                </h5>
+                <div>
+                    {% if session.get('rol') in ['admin', 'operador'] %}
+                    <button class="btn btn-sm btn-warning" onclick="verificarSobrecargaAutomatico(this)">
+                        <i class="fas fa-bolt"></i> Verificar Sobrecarga
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="redistribuciones-container">
+                    <div class="text-center text-muted">
+                        <p>Cargando redistribuciones...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Redistribución Manual -->
+{% if session.get('rol') in ['admin', 'operador'] %}
+<div class="row mb-4">
+    <div class="col-lg-12">
+        <div class="card shadow-sm border-info">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-hand-pointer"></i> Redistribución Manual de Energía
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <label for="manual-origen" class="form-label">Subestación Origen (sobrecargada):</label>
+                        <select class="form-select" id="manual-origen" onchange="buscarReceptoresManual()">
+                            <option value="">Seleccionar subestación...</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="manual-destino" class="form-label">Subestación Destino (receptora):</label>
+                        <select class="form-select" id="manual-destino">
+                            <option value="">Selecciona origen primero...</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="manual-energia" class="form-label">Energía (kW):</label>
+                        <input type="number" class="form-control" id="manual-energia" min="0" step="0.01" value="100">
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button class="btn btn-info w-100" onclick="ejecutarRedistribucionManual(this)">
+                            <i class="fas fa-exchange-alt"></i> Redistribuir
+                        </button>
+                    </div>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-md-12">
+                        <label for="manual-razon" class="form-label">Razón:</label>
+                        <input type="text" class="form-control" id="manual-razon" placeholder="Ej: Sobrecarga por pico de consumo">
+                    </div>
+                </div>
+                <div id="receptores-info" class="mt-2"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Simulador de Picos de Consumo (solo para testing/admin) -->
+{% if session.get('rol') in ['admin', 'operador'] %}
+<div class="row mb-4">
+    <div class="col-lg-12">
+        <div class="card shadow-sm border-warning">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0">
+                    <i class="fas fa-flask"></i> Simulador de Picos de Consumo (Testing)
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <label for="sim-subestacion" class="form-label">Subestación:</label>
+                        <select class="form-select" id="sim-subestacion">
+                            <option value="">Seleccionar subestación...</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="sim-porcentaje" class="form-label">Porcentaje de Consumo:</label>
+                        <div class="input-group">
+                            <input type="number" class="form-control" id="sim-porcentaje" min="0" max="150" value="95">
+                            <span class="input-group-text">%</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button class="btn btn-warning w-100" onclick="generarPicoConsumo(this)">
+                            <i class="fas fa-zap"></i> Generar Pico
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    initializeDashboard();
+    // Actualizar cada 10 segundos
+    setInterval(updateDashboard, 10000);
+});
+
+// Almacenar referencias a marcadores para actualizar luego
+window.energyMapMarkers = {};
+window.allSubestaciones = [];
+
+function initializeDashboard() {
+    // Generar primeros datos de consumo
+    fetch('/consumo/generar-aleatorio', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+    }).catch(e => console.error('Error inicializando simulador:', e));
+    
+    // Inicializar mapa
+    initializeMap();
+    
+    // Actualizar datos
+    updateDashboard();
+}
+
+function updateDashboard() {
+    // 1. Generar datos de consumo simulados (para que el mapa se actualice)
+    fetch('/consumo/generar-aleatorio', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+    })
+    .then(r => r.json())
+    .then(simData => {
+        // 2. Actualizar marcadores del mapa en tiempo real
+        updateMapMarkers();
+        
+        // 3. Actualizar estadísticas
+        return fetch('/api/dashboard-stats');
+    })
+    .then(r => r.json())
+    .then(data => {
+        const avgEl = document.getElementById('avg-consumption');
+        const overloadEl = document.getElementById('overload-count');
+        const updateEl = document.getElementById('last-update');
+        if (avgEl) avgEl.textContent = data.consumo_promedio;
+        if (overloadEl) overloadEl.textContent = data.sobrecarga_actual;
+        if (updateEl) updateEl.textContent = new Date().toLocaleTimeString('es-ES');
+    });
+    
+    // Actualizar timeline de consumo
+    fetch('/api/consumo-timeline')
+        .then(r => r.json())
+        .then(data => updateConsumptionChart(data));
+    
+    // Actualizar distritos con mayor consumo
+    updateTopDistritos();
+    
+    // Actualizar redistribuciones activas
+    updateRedistribuciones();
+    
+    // Actualizar gráfica de distribución de carga
+    updateDistributionChart();
+}
+
+// Gráfica de Distribución de Carga (Doughnut)
+function updateDistributionChart() {
+    const ctx = document.getElementById('distributionChart');
+    if (!ctx) return;
+    
+    fetch('/subestaciones/api/todas')
+        .then(r => r.json())
+        .then(data => {
+            if (!data.subestaciones || data.subestaciones.length === 0) return;
+            
+            // Obtener consumo actual de cada subestación en paralelo
+            const promises = data.subestaciones.map(sub =>
+                fetch(`/consumo/por-subestacion/${sub.id}`).then(r => r.json())
+            );
+            
+            Promise.all(promises).then(results => {
+                const labels = [];
+                const values = [];
+                const colors = [];
+                
+                results.forEach(r => {
+                    const sub = r.subestacion;
+                    const consumo = r.consumo_actual;
+                    labels.push(sub.nombre);
+                    values.push(consumo.porcentaje_uso || 0);
+                    colors.push(getColorByConsumption(consumo.porcentaje_uso || 0));
+                });
+                
+                // Destruir gráfica anterior si existe
+                if (window.distributionChart) {
+                    window.distributionChart.destroy();
+                }
+                
+                window.distributionChart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: values,
+                            backgroundColor: colors,
+                            borderColor: colors.map(c => c),
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                position: 'right',
+                                labels: { font: { size: 10 } }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return context.label + ': ' + context.parsed.toFixed(2) + '%';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            });
+        });
+}
+
+function initializeMap() {
+    const map = L.map('map').setView([13.69, -89.22], 10);
+    
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors',
+        maxZoom: 19
+    }).addTo(map);
+    
+    // Cargar subestaciones
+    fetch('/subestaciones/api/todas')
+        .then(r => r.json())
+        .then(data => {
+            if (data.subestaciones) {
+                window.allSubestaciones = data.subestaciones;
+                data.subestaciones.forEach(sub => {
+                    addSubstationMarker(map, sub);
+                });
+            }
+        })
+        .catch(error => console.error('Error cargando subestaciones:', error));
+    
+    window.energyMap = map;
+}
+
+function addSubstationMarker(map, substation) {
+    // Obtener último consumo de la subestación específica
+    fetch(`/consumo/por-subestacion/${substation.id}`)
+        .then(r => r.json())
+        .then(data => {
+            const consumo = data.consumo_actual;
+            const porcentaje = consumo.porcentaje_uso || 0;
+            const color = getColorByConsumption(porcentaje);
+            
+            const marker = L.circleMarker([substation.latitud, substation.longitud], {
+                radius: 12,
+                fillColor: color,
+                color: '#000',
+                weight: 2,
+                opacity: 1,
+                fillOpacity: 0.8
+            }).addTo(map);
+            
+            // Guardar referencia al marcador
+            window.energyMapMarkers[substation.id] = {
+                marker: marker,
+                substation: substation,
+                lastColor: color
+            };
+            
+            const popupContent = `
+                <strong>${substation.nombre}</strong><br>
+                ID: ${substation.id}<br>
+                Capacidad: ${substation.capacidad_kw} kW<br>
+                Consumo Actual: <span style="color: ${color}; font-weight: bold;">${porcentaje.toFixed(2)}%</span><br>
+                Voltaje: ${substation.voltaje}<br>
+                Estado: ${substation.estado_operativo}
+            `;
+            
+            marker.bindPopup(popupContent);
+        })
+        .catch(error => console.error(`Error cargando consumo de ${substation.id}:`, error));
+}
+
+function updateMapMarkers() {
+    // Actualizar cada marcador con datos de consumo actual
+    Object.keys(window.energyMapMarkers).forEach(subId => {
+        fetch(`/consumo/por-subestacion/${subId}`)
+            .then(r => r.json())
+            .then(data => {
+                const markerData = window.energyMapMarkers[subId];
+                if (!markerData) return;
+                
+                const consumo = data.consumo_actual;
+                const porcentaje = consumo.porcentaje_uso || 0;
+                const newColor = getColorByConsumption(porcentaje);
+                
+                // Actualizar color del marcador si cambió
+                if (newColor !== markerData.lastColor) {
+                    markerData.marker.setStyle({
+                        fillColor: newColor
+                    });
+                    markerData.lastColor = newColor;
+                }
+                
+                // Actualizar popup
+                const substation = markerData.substation;
+                const popupContent = `
+                    <strong>${substation.nombre}</strong><br>
+                    ID: ${substation.id}<br>
+                    Capacidad: ${substation.capacidad_kw} kW<br>
+                    Consumo Actual: <span style="color: ${newColor}; font-weight: bold;">${porcentaje.toFixed(2)}%</span><br>
+                    Voltaje: ${substation.voltaje}<br>
+                    Estado: ${substation.estado_operativo}
+                `;
+                markerData.marker.setPopupContent(popupContent);
+            })
+            .catch(error => console.error(`Error actualizando ${subId}:`, error));
+    });
+}
+
+function getColorByConsumption(percentage) {
+    if (percentage < 50) return '#00FF00';      // Verde
+    if (percentage < 75) return '#FFFF00';      // Amarillo
+    if (percentage < 90) return '#FFA500';      // Naranja
+    return '#FF0000';                           // Rojo
+}
+
+function updateConsumptionChart(data) {
+    const ctx = document.getElementById('consumptionChart');
+    if (!ctx) return;
+    
+    // Destruir gráfica anterior si existe
+    if (window.consumptionChart) {
+        window.consumptionChart.destroy();
+    }
+    
+    window.consumptionChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: data.map(d => d.timestamp),
+            datasets: [{
+                label: 'Consumo Promedio (%)',
+                data: data.map(d => d.promedio_uso),
+                borderColor: '#0d6efd',
+                backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.4,
+                pointBackgroundColor: data.map(d => {
+                    const pct = d.promedio_uso;
+                    if (pct > 90) return '#FF0000';
+                    if (pct > 75) return '#FFA500';
+                    if (pct > 50) return '#FFFF00';
+                    return '#00FF00';
+                }),
+                pointRadius: 3
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            }
+        }
+    });
+}
+
+function updateTopDistritos() {
+    fetch('/distritos/api/todos')
+        .then(r => r.json())
+        .then(data => {
+            if (!data.distritos || data.distritos.length === 0) {
+                document.getElementById('top-distritos').innerHTML = '<p class="text-muted">No hay datos</p>';
+                return;
+            }
+            
+            let html = '<ul class="list-group">';
+            data.distritos.slice(0, 5).forEach(dist => {
+                html += `
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>${dist.nombre}</span>
+                        <span class="badge bg-primary rounded-pill">${dist.demanda_pico_kw} kW</span>
+                    </li>
+                `;
+            });
+            html += '</ul>';
+            document.getElementById('top-distritos').innerHTML = html;
+        });
+}
+
+// ========== FUNCIONES DE REDISTRIBUCIÓN Y SIMULADOR ==========
+
+function updateRedistribuciones() {
+    fetch('/redistribuciones/?estado=activa')
+        .then(r => r.json())
+        .then(data => {
+            const container = document.getElementById('redistribuciones-container');
+            if (data.redistribuciones && data.redistribuciones.length > 0) {
+                let html = '<div class="table-responsive"><table class="table table-hover table-sm">';
+                html += '<thead class="table-light"><tr><th>Origen</th><th>Destino</th><th>Energía</th><th>Tipo</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>';
+                data.redistribuciones.forEach(r => {
+                    const badgeClass = r.tipo_redistribucion === 'automatica' ? 'bg-info' : 'bg-secondary';
+                    html += `<tr>
+                        <td><code>${r.subestacion_origen_id}</code></td>
+                        <td><code>${r.subestacion_destino_id}</code></td>
+                        <td>${r.energia_redistribuida_kw} kW</td>
+                        <td><span class="badge ${badgeClass}">${r.tipo_redistribucion}</span></td>
+                        <td><span class="badge bg-success">${r.estado}</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-success" onclick="completarRedistribucion(${r.id})">
+                                <i class="fas fa-check"></i>
+                            </button>
+                            <button class="btn btn-sm btn-warning" onclick="pausarRedistribucion(${r.id})">
+                                <i class="fas fa-pause"></i>
+                            </button>
+                        </td>
+                    </tr>`;
+                });
+                html += '</tbody></table></div>';
+                container.innerHTML = html;
+            } else {
+                container.innerHTML = '<div class="alert alert-success mb-0"><i class="fas fa-check-circle"></i> No hay redistribuciones activas. La red está estable.</div>';
+            }
+        })
+        .catch(e => {
+            document.getElementById('redistribuciones-container').innerHTML =
+                '<div class="alert alert-info mb-0"><i class="fas fa-info-circle"></i> Cargando redistribuciones...</div>';
+        });
+}
+
+function completarRedistribucion(id) {
+    fetch(`/redistribuciones/${id}/completar`, { method: 'POST' })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                updateRedistribuciones();
+                updateDashboard();
+            }
+        });
+}
+
+function pausarRedistribucion(id) {
+    fetch(`/redistribuciones/${id}/pausar`, { method: 'POST' })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                updateRedistribuciones();
+            }
+        });
+}
+
+function verificarSobrecargaAutomatico(btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verificando...';
+    
+    fetch('/redistribuciones/verificar-sobrecarga', { method: 'POST' })
+        .then(r => r.json())
+        .then(data => {
+            if (data.total > 0) {
+                alert(`Se crearon ${data.total} redistribuciones automáticas por sobrecarga!`);
+            } else {
+                alert('No se detectaron subestaciones con sobrecarga crítica (>95%).');
+            }
+            updateRedistribuciones();
+            updateDashboard();
+        })
+        .catch(e => alert('Error al verificar sobrecarga'))
+        .finally(() => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-bolt"></i> Verificar Sobrecarga';
+        });
+}
+
+// Cargar subestaciones en los selects
+function cargarSubestacionesSimulador() {
+    fetch('/subestaciones/api/todas')
+        .then(r => r.json())
+        .then(data => {
+            if (data.subestaciones) {
+                // Select del simulador
+                const simSelect = document.getElementById('sim-subestacion');
+                if (simSelect) {
+                    data.subestaciones.forEach(sub => {
+                        const opt = document.createElement('option');
+                        opt.value = sub.id;
+                        opt.textContent = `${sub.nombre} (${sub.id}) - ${sub.capacidad_kw} kW`;
+                        simSelect.appendChild(opt);
+                    });
+                }
+                // Select de redistribución manual - origen
+                const manualOrigen = document.getElementById('manual-origen');
+                if (manualOrigen) {
+                    data.subestaciones.forEach(sub => {
+                        const opt = document.createElement('option');
+                        opt.value = sub.id;
+                        opt.textContent = `${sub.nombre} (${sub.id}) - ${sub.capacidad_kw} kW`;
+                        manualOrigen.appendChild(opt);
+                    });
+                }
+            }
+        });
+}
+
+function buscarReceptoresManual() {
+    const subestacionId = document.getElementById('manual-origen').value;
+    const destinoSelect = document.getElementById('manual-destino');
+    const infoDiv = document.getElementById('receptores-info');
+    
+    // Limpiar destino
+    destinoSelect.innerHTML = '<option value="">Buscando receptores...</option>';
+    infoDiv.innerHTML = '';
+    
+    if (!subestacionId) {
+        destinoSelect.innerHTML = '<option value="">Selecciona origen primero...</option>';
+        return;
+    }
+    
+    fetch(`/redistribuciones/buscar-receptor/${subestacionId}`)
+        .then(r => r.json())
+        .then(data => {
+            destinoSelect.innerHTML = '';
+            if (data.receptores_disponibles && data.receptores_disponibles.length > 0) {
+                data.receptores_disponibles.forEach(rec => {
+                    const opt = document.createElement('option');
+                    opt.value = rec.id;
+                    opt.textContent = `${rec.nombre} (${rec.consumo_actual_porcentaje}% - ${rec.disponible_kw} kW disp.)`;
+                    destinoSelect.appendChild(opt);
+                });
+                infoDiv.innerHTML = `<div class="alert alert-success">Se encontraron ${data.total} subestaciones receptoras disponibles.</div>`;
+            } else {
+                destinoSelect.innerHTML = '<option value="">No hay receptores disponibles</option>';
+                infoDiv.innerHTML = '<div class="alert alert-warning">No se encontraron subestaciones con suficiente capacidad disponible en el mismo distrito.</div>';
+            }
+        })
+        .catch(e => {
+            destinoSelect.innerHTML = '<option value="">Error al buscar receptores</option>';
+            infoDiv.innerHTML = '<div class="alert alert-danger">Error al buscar receptores.</div>';
+        });
+}
+
+function ejecutarRedistribucionManual(btn) {
+    const subestacionOrigen = document.getElementById('manual-origen').value;
+    const subestacionDestino = document.getElementById('manual-destino').value;
+    const energia = document.getElementById('manual-energia').value;
+    const razon = document.getElementById('manual-razon').value.trim();
+    
+    if (!subestacionOrigen || !subestacionDestino) {
+        alert('Selecciona subestación origen y destino');
+        return;
+    }
+    if (!energia || energia <= 0) {
+        alert('Ingresa una cantidad de energía válida');
+        return;
+    }
+    if (!razon) {
+        alert('Ingresa una razón para la redistribución');
+        return;
+    }
+    if (subestacionOrigen === subestacionDestino) {
+        alert('No puedes redistribuir a la misma subestación');
+        return;
+    }
+    
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Redistribuyendo...';
+    
+    const payload = {
+        distrito_origen_id: '',
+        distrito_destino_id: '',
+        subestacion_origen_id: subestacionOrigen,
+        subestacion_destino_id: subestacionDestino,
+        energia_redistribuida_kw: parseFloat(energia),
+        tipo_redistribucion: 'manual',
+        razon: razon
+    };
+    
+    fetch('/redistribuciones/crear', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                alert(`Redistribución creada exitosamente!`);
+                updateRedistribuciones();
+                updateDashboard();
+            } else {
+                alert('Error: ' + (data.error || 'Desconocido'));
+            }
+        })
+        .catch(e => alert('Error de conexión'))
+        .finally(() => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-exchange-alt"></i> Redistribuir';
+        });
+}
+
+function generarPicoConsumo(btn) {
+    const subestacion_id = document.getElementById('sim-subestacion').value;
+    const porcentaje = document.getElementById('sim-porcentaje').value;
+    
+    if (!subestacion_id) {
+        alert('Selecciona una subestación');
+        return;
+    }
+    if (!porcentaje || porcentaje < 1) {
+        alert('Porcentaje de consumo inválido');
+        return;
+    }
+    
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generando...';
+    
+    fetch('/consumo/generar-pico', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subestacion_id, porcentaje_consumo: parseFloat(porcentaje) })
+    })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                alert(`Pico generado! Subestación ${subestacion_id} al ${porcentaje}%`);
+                updateDashboard();
+                updateRedistribuciones();
+            } else {
+                alert('Error: ' + (data.error || 'Desconocido'));
+            }
+        })
+        .catch(e => alert('Error de conexión'))
+        .finally(() => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-zap"></i> Generar Pico';
+        });
+}
+
+// Inicialización extra al cargar
+document.addEventListener('DOMContentLoaded', function() {
+    cargarSubestacionesSimulador();
+    // Carga inicial de redistribuciones después de que el mapa cargue
+    setTimeout(updateRedistribuciones, 1500);
+});
+</script>
+{% endblock %}

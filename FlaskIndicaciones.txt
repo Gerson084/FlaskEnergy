@@ -1,0 +1,7 @@
+Entregar un proyecto hecho con el Framework FLASK
+-Se pide un minimo de 4 tablas
+-Al menos 30 campos distribuidos en las 4 tablas
+-Se puden agregar mas tablas de ser necesario.
+-Tener CRUD Completo de las tablas
+-Tener filtros de busqueda
+-Tener valdaciones tanto a nivel de FrontEnd como BackEnd

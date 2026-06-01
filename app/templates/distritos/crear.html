@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Crear Distrito - EnergyGrid{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <h1 class="display-5 mb-4">
+                <i class="fas fa-plus-circle text-success"></i> Crear Nuevo Distrito
+            </h1>
+
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Datos del Distrito</h5>
+                </div>
+                <div class="card-body">
+                    {% if error %}
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="fas fa-exclamation-circle"></i> {{ error }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endif %}
+
+                    <form method="POST" class="needs-validation">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="id" class="form-label">
+                                    <i class="fas fa-tag"></i> ID del Distrito *
+                                </label>
+                                <input type="text" class="form-control" id="id" name="id" required 
+                                       placeholder="Ej: SSS001" pattern="^[a-zA-Z0-9_-]+$"
+                                       title="Solo letras, números, guiones y guiones bajos">
+                                <small class="text-muted">Identificador único del distrito</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="nombre" class="form-label">
+                                    <i class="fas fa-heading"></i> Nombre del Distrito *
+                                </label>
+                                <input type="text" class="form-control" id="nombre" name="nombre" required 
+                                       placeholder="Ej: San Salvador">
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="latitud" class="form-label">
+                                    <i class="fas fa-compass"></i> Latitud *
+                                </label>
+                                <input type="number" class="form-control" id="latitud" name="latitud" required step="0.0001"
+                                       placeholder="Ej: 13.6929" min="-90" max="90">
+                                <small class="text-muted">-90 a 90</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="longitud" class="form-label">
+                                    <i class="fas fa-compass"></i> Longitud *
+                                </label>
+                                <input type="number" class="form-control" id="longitud" name="longitud" required step="0.0001"
+                                       placeholder="Ej: -89.2182" min="-180" max="180">
+                                <small class="text-muted">-180 a 180</small>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="poblacion_estimada" class="form-label">
+                                    <i class="fas fa-users"></i> Población Estimada
+                                </label>
+                                <input type="number" class="form-control" id="poblacion_estimada" name="poblacion_estimada" 
+                                       placeholder="Ej: 1000000" min="0">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="demanda_pico_kw" class="form-label">
+                                    <i class="fas fa-lightning-bolt"></i> Demanda Pico (kW) *
+                                </label>
+                                <input type="number" class="form-control" id="demanda_pico_kw" name="demanda_pico_kw" required
+                                       placeholder="Ej: 5000" min="0" step="0.01">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="descripcion" class="form-label">
+                                <i class="fas fa-comment"></i> Descripción
+                            </label>
+                            <textarea class="form-control" id="descripcion" name="descripcion" rows="4"
+                                      placeholder="Descripción del distrito..."></textarea>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('distritos.listar') }}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-check"></i> Crear Distrito
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

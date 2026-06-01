@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block title %}Mi Perfil - EnergyGrid{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-md-3 mb-4">
+            <!-- Tarjeta de Perfil -->
+            <div class="card shadow-sm text-center">
+                <div class="card-body">
+                    <div class="mb-3">
+                        <i class="fas fa-user-circle" style="font-size: 80px; color: #0066cc;"></i>
+                    </div>
+                    <h5 class="card-title">{{ usuario.nombre_completo }}</h5>
+                    <p class="card-text">
+                        <strong>@{{ usuario.username }}</strong><br>
+                        <small class="text-muted">{{ usuario.email }}</small>
+                    </p>
+                    <div class="mb-3">
+                        {% if usuario.rol == 'admin' %}
+                        <span class="badge bg-danger">Administrador</span>
+                        {% elif usuario.rol == 'operador' %}
+                        <span class="badge bg-warning">Operador</span>
+                        {% else %}
+                        <span class="badge bg-info">Usuario</span>
+                        {% endif %}
+                    </div>
+                    <a href="{{ url_for('auth.cambiar_password') }}" class="btn btn-primary btn-sm w-100">
+                        <i class="fas fa-key"></i> Cambiar Contraseña
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-9">
+            <!-- Información Personal -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-user-edit"></i> Información Personal
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <strong>Nombre de Usuario:</strong>
+                            <p class="text-muted">{{ usuario.username }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Nombre Completo:</strong>
+                            <p class="text-muted">{{ usuario.nombre_completo }}</p>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <strong>Email:</strong>
+                            <p class="text-muted">{{ usuario.email }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Teléfono:</strong>
+                            <p class="text-muted">{{ usuario.telefono or 'No especificado' }}</p>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <strong>Departamento:</strong>
+                            <p class="text-muted">{{ usuario.departamento }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Estado:</strong>
+                            <p>
+                                {% if usuario.activo %}
+                                <span class="badge bg-success">Activo</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Inactivo</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Información de Seguridad -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">
+                        <i class="fas fa-shield-alt"></i> Información de Seguridad
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <strong>Rol:</strong>
+                            <p class="text-muted">
+                                {% if usuario.rol == 'admin' %}
+                                Administrador del Sistema
+                                {% elif usuario.rol == 'operador' %}
+                                Operador de Sistema
+                                {% else %}
+                                Usuario Regular
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Permisos:</strong>
+                            <p class="text-muted">
+                                {% if usuario.rol == 'admin' %}
+                                Acceso completo a todas las funciones
+                                {% elif usuario.rol == 'operador' %}
+                                Crear y editar distritos y subestaciones
+                                {% else %}
+                                Solo lectura
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> <strong>Recomendación de Seguridad:</strong><br>
+                        Por favor, cambia tu contraseña regularmente por razones de seguridad.
+                    </div>
+
+                    <a href="{{ url_for('auth.cambiar_password') }}" class="btn btn-warning">
+                        <i class="fas fa-key"></i> Cambiar Contraseña Ahora
+                    </a>
+                </div>
+            </div>
+
+            <!-- Historial de Actividad -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history"></i> Mi Actividad Reciente
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if actividad %}
+                    <div class="list-group list-group-flush">
+                        {% for log in actividad[:5] %}
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <div>
+                                    <h6 class="mb-1">{{ log.descripcion }}</h6>
+                                    <small>Tabla: <code>{{ log.tabla_afectada }}</code></small>
+                                </div>
+                                <small>{{ log.timestamp.strftime('%d/%m/%Y %H:%M') if log.timestamp else 'N/A' }}</small>
+                            </div>
+                            <div class="mt-2">
+                                {% if log.accion == 'crear' %}
+                                <span class="badge bg-success">Crear</span>
+                                {% elif log.accion == 'actualizar' %}
+                                <span class="badge bg-info">Actualizar</span>
+                                {% elif log.accion == 'eliminar' %}
+                                <span class="badge bg-danger">Eliminar</span>
+                                {% else %}
+                                <span class="badge bg-secondary">{{ log.accion }}</span>
+                                {% endif %}
+                                
+                                {% if log.resultado == 'exitoso' %}
+                                <span class="badge bg-success">Exitoso</span>
+                                {% else %}
+                                <span class="badge bg-danger">Error</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <a href="{{ url_for('logs.listar') }}" class="btn btn-outline-secondary btn-sm mt-3 w-100">
+                        <i class="fas fa-external-link-alt"></i> Ver Todo mi Historial
+                    </a>
+                    {% else %}
+                    <div class="alert alert-info mb-0">
+                        <i class="fas fa-info-circle"></i> No hay actividad registrada
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Información Técnica -->
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card shadow-sm bg-light">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-info-circle"></i> Información Técnica
+                    </h5>
+                </div>
+                <div class="card-body small">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <strong>ID del Usuario:</strong> {{ usuario.id }}
+                        </div>
+                        <div class="col-md-4">
+                            <strong>Cuenta Creada:</strong> {{ usuario.created_at.strftime('%d/%m/%Y %H:%M') if usuario.created_at else 'N/A' }}
+                        </div>
+                        <div class="col-md-4">
+                            <strong>Última Actualización:</strong> {{ usuario.updated_at.strftime('%d/%m/%Y %H:%M') if usuario.updated_at else 'N/A' }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

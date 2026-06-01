@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Subestaciones - EnergyGrid{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="display-5">
+                <i class="fas fa-project-diagram text-info"></i> Gestión de Subestaciones
+            </h1>
+        </div>
+        <div class="col-md-4 text-end">
+            {% if session.rol in ['admin', 'operador'] %}
+            <a href="{{ url_for('subestaciones.crear') }}" class="btn btn-info btn-lg">
+                <i class="fas fa-plus"></i> Nueva Subestación
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Búsqueda y Filtros -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-4">
+                    <input type="text" class="form-control" name="busqueda" placeholder="Buscar por nombre o ID..." 
+                           value="{{ busqueda }}">
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" name="distrito_id">
+                        <option value="">Todos los distritos</option>
+                        {% for distrito in distritos %}
+                        <option value="{{ distrito.id }}" {% if distrito_filtro == distrito.id %}selected{% endif %}>
+                            {{ distrito.nombre }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" name="estado">
+                        <option value="">Todos los estados</option>
+                        <option value="activa" {% if estado_filtro == 'activa' %}selected{% endif %}>Activa</option>
+                        <option value="inactiva" {% if estado_filtro == 'inactiva' %}selected{% endif %}>Inactiva</option>
+                        <option value="mantenimiento" {% if estado_filtro == 'mantenimiento' %}selected{% endif %}>Mantenimiento</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-info w-100">
+                        <i class="fas fa-search"></i> Buscar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tabla de Subestaciones -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-list"></i> Listado de Subestaciones ({{ subestaciones.total }})
+            </h5>
+        </div>
+        <div class="card-body">
+            {% if subestaciones.items %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Distrito</th>
+                            <th>Capacidad</th>
+                            <th>Voltaje</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for subestacion in subestaciones.items %}
+                        <tr>
+                            <td><code>{{ subestacion.id }}</code></td>
+                            <td>{{ subestacion.nombre }}</td>
+                            <td>{{ subestacion.distrito_obj.nombre if subestacion.distrito_obj else subestacion.distrito }}</td>
+                            <td>{{ subestacion.capacidad_kw }} kW</td>
+                            <td>{{ subestacion.voltaje }}</td>
+                            <td>
+                                {% if subestacion.estado_operativo == 'activa' %}
+                                <span class="badge bg-success">Activa</span>
+                                {% elif subestacion.estado_operativo == 'inactiva' %}
+                                <span class="badge bg-secondary">Inactiva</span>
+                                {% elif subestacion.estado_operativo == 'mantenimiento' %}
+                                <span class="badge bg-warning">Mantenimiento</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{{ url_for('subestaciones.obtener', subestacion_id=subestacion.id) }}" 
+                                   class="btn btn-sm btn-info">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                {% if session.rol in ['admin', 'operador'] %}
+                                <a href="{{ url_for('subestaciones.editar', subestacion_id=subestacion.id) }}" 
+                                   class="btn btn-sm btn-warning">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <button class="btn btn-sm btn-danger" 
+                                        onclick="deleteItem('{{ url_for('subestaciones.eliminar', subestacion_id=subestacion.id) }}', 'Esta subestación', function() { location.reload(); })">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Paginación -->
+            {% if subestaciones.pages > 1 %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if subestaciones.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1&busqueda={{ busqueda }}&distrito_id={{ distrito_filtro }}&estado={{ estado_filtro }}">Primera</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ subestaciones.prev_num }}&busqueda={{ busqueda }}&distrito_id={{ distrito_filtro }}&estado={{ estado_filtro }}">Anterior</a>
+                    </li>
+                    {% endif %}
+                    
+                    {% for page_num in subestaciones.iter_pages() %}
+                        {% if page_num %}
+                            {% if page_num == subestaciones.page %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ page_num }}</span>
+                            </li>
+                            {% else %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_num }}&busqueda={{ busqueda }}&distrito_id={{ distrito_filtro }}&estado={{ estado_filtro }}">{{ page_num }}</a>
+                            </li>
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if subestaciones.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ subestaciones.next_num }}&busqueda={{ busqueda }}&distrito_id={{ distrito_filtro }}&estado={{ estado_filtro }}">Siguiente</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ subestaciones.pages }}&busqueda={{ busqueda }}&distrito_id={{ distrito_filtro }}&estado={{ estado_filtro }}">Última</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+            {% else %}
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i> No hay subestaciones que mostrar.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+function deleteItem(url, itemName, callback) {
+    if (confirm('¿Está seguro de que desea eliminar ' + itemName + '?')) {
+        fetch(url, { method: 'POST' })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Eliminado correctamente');
+                    if (callback) callback();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => alert('Error: ' + error));
+    }
+}
+</script>
+{% endblock %}

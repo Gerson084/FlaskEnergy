@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Distrito - EnergyGrid{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <h1 class="display-5 mb-4">
+                <i class="fas fa-edit text-warning"></i> Editar Distrito
+            </h1>
+
+            <div class="card shadow-sm">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">Datos del Distrito: {{ distrito.nombre }}</h5>
+                </div>
+                <div class="card-body">
+                    {% if error %}
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="fas fa-exclamation-circle"></i> {{ error }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endif %}
+
+                    <form method="POST" class="needs-validation">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="id" class="form-label">
+                                    <i class="fas fa-tag"></i> ID del Distrito (No editable)
+                                </label>
+                                <input type="text" class="form-control" id="id" value="{{ distrito.id }}" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="nombre" class="form-label">
+                                    <i class="fas fa-heading"></i> Nombre del Distrito *
+                                </label>
+                                <input type="text" class="form-control" id="nombre" name="nombre" required 
+                                       value="{{ distrito.nombre }}">
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="latitud" class="form-label">
+                                    <i class="fas fa-compass"></i> Latitud *
+                                </label>
+                                <input type="number" class="form-control" id="latitud" name="latitud" required step="0.0001"
+                                       value="{{ distrito.latitud }}" min="-90" max="90">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="longitud" class="form-label">
+                                    <i class="fas fa-compass"></i> Longitud *
+                                </label>
+                                <input type="number" class="form-control" id="longitud" name="longitud" required step="0.0001"
+                                       value="{{ distrito.longitud }}" min="-180" max="180">
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="poblacion_estimada" class="form-label">
+                                    <i class="fas fa-users"></i> Población Estimada
+                                </label>
+                                <input type="number" class="form-control" id="poblacion_estimada" name="poblacion_estimada" 
+                                       value="{{ distrito.poblacion_estimada }}" min="0">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="demanda_pico_kw" class="form-label">
+                                    <i class="fas fa-lightning-bolt"></i> Demanda Pico (kW) *
+                                </label>
+                                <input type="number" class="form-control" id="demanda_pico_kw" name="demanda_pico_kw" required
+                                       value="{{ distrito.demanda_pico_kw }}" min="0" step="0.01">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="descripcion" class="form-label">
+                                <i class="fas fa-comment"></i> Descripción
+                            </label>
+                            <textarea class="form-control" id="descripcion" name="descripcion" rows="4">{{ distrito.descripcion }}</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input type="hidden" name="activo" value="false">
+                                <input class="form-check-input" type="checkbox" id="activo" name="activo" value="true"
+                                       {% if distrito.activo %}checked{% endif %}>
+                                <label class="form-check-label" for="activo">
+                                    <i class="fas fa-check-circle"></i> Activo
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('distritos.listar') }}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-warning btn-lg">
+                                <i class="fas fa-save"></i> Guardar Cambios
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

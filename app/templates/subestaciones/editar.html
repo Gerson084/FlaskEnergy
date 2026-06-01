@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Editar Subestación - EnergyGrid{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <h1 class="display-5 mb-4">
+                <i class="fas fa-edit text-warning"></i> Editar Subestación
+            </h1>
+
+            <div class="card shadow-sm">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">Datos de la Subestación: {{ subestacion.nombre }}</h5>
+                </div>
+                <div class="card-body">
+                    {% if error %}
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="fas fa-exclamation-circle"></i> {{ error }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endif %}
+
+                    <form method="POST" class="needs-validation">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="id" class="form-label">
+                                    <i class="fas fa-tag"></i> ID de Subestación (No editable)
+                                </label>
+                                <input type="text" class="form-control" id="id" value="{{ subestacion.id }}" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="nombre" class="form-label">
+                                    <i class="fas fa-project-diagram"></i> Nombre de Subestación *
+                                </label>
+                                <input type="text" class="form-control" id="nombre" name="nombre" required 
+                                       value="{{ subestacion.nombre }}">
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="distrito" class="form-label">
+                                    <i class="fas fa-map-marked-alt"></i> Distrito *
+                                </label>
+                                <select class="form-select" id="distrito" name="distrito" required>
+                                    {% for distrito in distritos %}
+                                    <option value="{{ distrito.id }}" {% if distrito.id == subestacion.distrito %}selected{% endif %}>
+                                        {{ distrito.nombre }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="capacidad_kw" class="form-label">
+                                    <i class="fas fa-tachometer-alt"></i> Capacidad (kW) *
+                                </label>
+                                <input type="number" class="form-control" id="capacidad_kw" name="capacidad_kw" required
+                                       value="{{ subestacion.capacidad_kw }}" min="0" step="0.01">
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="latitud" class="form-label">
+                                    <i class="fas fa-compass"></i> Latitud *
+                                </label>
+                                <input type="number" class="form-control" id="latitud" name="latitud" required step="0.0001"
+                                       value="{{ subestacion.latitud }}" min="-90" max="90">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="longitud" class="form-label">
+                                    <i class="fas fa-compass"></i> Longitud *
+                                </label>
+                                <input type="number" class="form-control" id="longitud" name="longitud" required step="0.0001"
+                                       value="{{ subestacion.longitud }}" min="-180" max="180">
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="voltaje" class="form-label">
+                                    <i class="fas fa-bolt"></i> Voltaje *
+                                </label>
+                                <input type="text" class="form-control" id="voltaje" name="voltaje" required
+                                       value="{{ subestacion.voltaje }}">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="frecuencia" class="form-label">
+                                    <i class="fas fa-wave-square"></i> Frecuencia *
+                                </label>
+                                <input type="text" class="form-control" id="frecuencia" name="frecuencia" required
+                                       value="{{ subestacion.frecuencia }}">
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="ano_instalacion" class="form-label">
+                                    <i class="fas fa-calendar"></i> Año de Instalación *
+                                </label>
+                                <input type="number" class="form-control" id="ano_instalacion" name="ano_instalacion" required
+                                       value="{{ subestacion.ano_instalacion }}" min="1900" max="2099">
+                            </div>
+                            <div class="col-md-6">
+                                <label for="estado_operativo" class="form-label">
+                                    <i class="fas fa-cog"></i> Estado Operativo *
+                                </label>
+                                <select class="form-select" id="estado_operativo" name="estado_operativo" required>
+                                    <option value="activa" {% if subestacion.estado_operativo == 'activa' %}selected{% endif %}>Activa</option>
+                                    <option value="inactiva" {% if subestacion.estado_operativo == 'inactiva' %}selected{% endif %}>Inactiva</option>
+                                    <option value="mantenimiento" {% if subestacion.estado_operativo == 'mantenimiento' %}selected{% endif %}>Mantenimiento</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input type="hidden" name="activa" value="false">
+                                <input class="form-check-input" type="checkbox" id="activa" name="activa" value="true"
+                                       {% if subestacion.activa %}checked{% endif %}>
+                                <label class="form-check-label" for="activa">
+                                    <i class="fas fa-check-circle"></i> Activa
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{{ url_for('subestaciones.listar') }}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-warning btn-lg">
+                                <i class="fas fa-save"></i> Guardar Cambios
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

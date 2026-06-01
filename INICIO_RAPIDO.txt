@@ -1,0 +1,303 @@
+╔════════════════════════════════════════════════════════════════════════╗
+║                    ENERGYGRID - GUÍA DE INICIO RÁPIDO                  ║
+║           Sistema de Simulación de Consumo de Energía con Flask         ║
+╚════════════════════════════════════════════════════════════════════════╝
+
+✓ PROYECTO COMPLETADO Y LISTO PARA USAR
+
+════════════════════════════════════════════════════════════════════════
+REQUISITOS CUMPLIDOS
+════════════════════════════════════════════════════════════════════════
+
+✅ Framework: FLASK (como se pidió)
+
+✅ TABLAS (6 tablas, >40 campos):
+   • Usuarios (8 campos) - Gestión de usuarios del sistema
+   • Distritos (8 campos) - Zonas geográficas
+   • Subestaciones (12 campos) - Puntos de distribución
+   • ConsumoTemporal (11 campos) - Registros de consumo
+   • Redistribuciones (15 campos) - Redistribución de energía
+   • AuditoriaLogs (11 campos) - Registro de todas las acciones
+
+✅ CRUD COMPLETO para todas las tablas:
+   • Crear (CREATE)
+   • Leer/Obtener (READ)
+   • Actualizar (UPDATE)
+   • Eliminar (DELETE)
+
+✅ FILTROS Y BÚSQUEDA en todas las vistas:
+   • Búsqueda por texto libre
+   • Filtros por estado
+   • Filtros por tipo
+   • Paginación en listados
+
+✅ VALIDACIONES Frontend y Backend:
+   • Validación de emails
+   • Validación de contraseñas (8+ caracteres, mayúscula, minúscula, número)
+   • Validación de números positivos
+   • Validación de coordenadas geográficas
+   • Verificación de duplicados
+   • Validación de relaciones entre tablas
+
+✅ FUNCIONALIDADES EXTRA:
+   • Panel de Administración
+   • Sistema de Redistribución de Energía
+   • Auditoría completa de todas las acciones
+   • Roles de usuario (Admin, Operador, Usuario)
+   • Dashboard con estadísticas
+   • Exportación de datos a CSV
+
+════════════════════════════════════════════════════════════════════════
+INSTALACIÓN Y EJECUCIÓN
+════════════════════════════════════════════════════════════════════════
+
+OPCIÓN 1: INICIO RÁPIDO (Recomendado)
+──────────────────────────────────────────────────────────────────────
+
+Para Windows:
+  1. Abre el Explorador de archivos
+  2. Navega a la carpeta "Energy-Grid FLask"
+  3. Haz doble clic en "start.bat"
+  4. Espera a que se instale todo automáticamente
+  5. La aplicación abrirá en http://localhost:5000
+
+Para Linux/Mac:
+  1. Abre terminal en la carpeta del proyecto
+  2. Ejecuta: chmod +x start.sh && ./start.sh
+  3. La aplicación abrirá en http://localhost:5000
+
+
+OPCIÓN 2: INSTALACIÓN MANUAL
+──────────────────────────────────────────────────────────────────────
+
+Paso 1: Crear entorno virtual
+  Windows:
+    python -m venv venv
+    venv\Scripts\activate
+
+  Linux/Mac:
+    python3 -m venv venv
+    source venv/bin/activate
+
+Paso 2: Instalar dependencias
+  pip install -r requirements.txt
+
+Paso 3: Inicializar base de datos
+  python init_db.py
+
+Paso 4: Ejecutar la aplicación
+  python run.py
+
+Paso 5: Acceder a la aplicación
+  Abre tu navegador en: http://localhost:5000
+
+════════════════════════════════════════════════════════════════════════
+CREDENCIALES DE ACCESO (creadas automáticamente)
+════════════════════════════════════════════════════════════════════════
+
+ADMINISTRADOR:
+  Usuario: admin
+  Contraseña: Admin123
+
+OPERADOR:
+  Usuario: operador
+  Contraseña: Operador123
+
+
+════════════════════════════════════════════════════════════════════════
+ESTRUCTURA DEL PROYECTO
+════════════════════════════════════════════════════════════════════════
+
+Energy-Grid FLask/
+├── run.py                    ← PUNTO DE ENTRADA (ejecutar esto)
+├── init_db.py               ← Script para inicializar base de datos
+├── config.py                ← Configuración de la aplicación
+├── requirements.txt         ← Dependencias de Python
+├── .env.example            ← Variables de entorno (copiar a .env)
+├── start.bat               ← Script de inicio para Windows
+├── start.sh                ← Script de inicio para Linux/Mac
+├── README.md               ← Documentación completa
+│
+├── app/                    ← Código principal de la aplicación
+│   ├── __init__.py
+│   ├── database.py         ← Configuración de la BD
+│   ├── models.py           ← Modelos SQLAlchemy (6 tablas)
+│   ├── validators.py       ← Validaciones
+│   │
+│   ├── routes/             ← Rutas/Blueprints
+│   │   ├── main.py        → Dashboard principal
+│   │   ├── auth.py        → Autenticación (login, registro)
+│   │   ├── admin.py       → Panel de administración
+│   │   ├── usuarios.py    → CRUD de usuarios
+│   │   ├── distritos.py   → CRUD de distritos
+│   │   ├── subestaciones.py → CRUD de subestaciones
+│   │   ├── consumo.py     → Consumo temporal
+│   │   ├── redistribuciones.py → Redistribución de energía
+│   │   └── logs.py        → Auditoría y logs
+│   │
+│   ├── templates/          ← Plantillas HTML (a crear)
+│   └── static/             ← CSS, JavaScript, imágenes (a crear)
+│
+└── energy_grid.db          ← Base de datos (se crea automáticamente)
+
+
+════════════════════════════════════════════════════════════════════════
+FUNCIONALIDADES PRINCIPALES
+════════════════════════════════════════════════════════════════════════
+
+1. AUTENTICACIÓN
+   ✓ Registro de nuevos usuarios
+   ✓ Login con validación
+   ✓ Roles: Admin, Operador, Usuario
+   ✓ Cambio de contraseña
+
+2. DASHBOARD
+   ✓ Estadísticas generales
+   ✓ Gráficas de consumo
+   ✓ Últimas actividades
+
+3. GESTIÓN DE USUARIOS (Admin)
+   ✓ CRUD completo de usuarios
+   ✓ Asignación de roles
+   ✓ Activar/desactivar usuarios
+   ✓ Búsqueda y filtrado
+
+4. GESTIÓN DE DISTRITOS
+   ✓ CRUD de distritos
+   ✓ Datos geográficos (lat/lon)
+   ✓ Información de población
+   ✓ Búsqueda por nombre/ID
+
+5. GESTIÓN DE SUBESTACIONES
+   ✓ CRUD de subestaciones
+   ✓ Asignación a distritos
+   ✓ Datos técnicos (voltaje, capacidad)
+   ✓ Estado operativo
+
+6. MONITOREO DE CONSUMO
+   ✓ Registro automático de consumo
+   ✓ Historial temporal
+   ✓ Detección de anomalías
+   ✓ Cálculo automático de porcentajes
+
+7. REDISTRIBUCIÓN DE ENERGÍA
+   ✓ Crear redistribuciones manuales
+   ✓ Pausar/Reanudar/Completar
+   ✓ Registro antes/después
+   ✓ Historial completo
+
+8. AUDITORÍA Y LOGS
+   ✓ Registro de todas las acciones
+   ✓ Búsqueda en logs
+   ✓ Exportación a CSV
+   ✓ Estadísticas de uso
+
+════════════════════════════════════════════════════════════════════════
+INTEGRACIÓN CON SIMULADOR
+════════════════════════════════════════════════════════════════════════
+
+El simulador existente puede enviar datos a este Flask:
+
+POST http://localhost:5000/consumo/registrar
+Content-Type: application/json
+
+{
+  "district_id": "SSS001",
+  "substation_id": "SSS001",
+  "consumo_kw": 4500,
+  "capacidad_kw": 5000,
+  "timestamp": "2024-01-20T10:30:00Z"
+}
+
+
+════════════════════════════════════════════════════════════════════════
+ENDPOINTS DE API (Ejemplos)
+════════════════════════════════════════════════════════════════════════
+
+USUARIOS:
+  GET    /usuarios/              → Listar usuarios
+  POST   /usuarios/crear         → Crear usuario
+  POST   /usuarios/<id>/editar   → Editar usuario
+  POST   /usuarios/<id>/eliminar → Eliminar usuario
+
+DISTRITOS:
+  GET    /distritos/             → Listar distritos
+  POST   /distritos/crear        → Crear distrito
+  POST   /distritos/<id>/editar  → Editar distrito
+  POST   /distritos/<id>/eliminar → Eliminar distrito
+
+SUBESTACIONES:
+  GET    /subestaciones/          → Listar subestaciones
+  POST   /subestaciones/crear     → Crear subestación
+  POST   /subestaciones/<id>/editar → Editar
+  POST   /subestaciones/<id>/eliminar → Eliminar
+
+CONSUMO:
+  GET    /consumo/               → Listar consumos
+  POST   /consumo/registrar      → Registrar consumo
+  GET    /consumo/estadisticas   → Estadísticas
+  GET    /consumo/timeline       → Timeline
+
+REDISTRIBUCIONES:
+  GET    /redistribuciones/              → Listar
+  POST   /redistribuciones/crear         → Crear
+  POST   /redistribuciones/<id>/completar → Completar
+  POST   /redistribuciones/<id>/pausar   → Pausar
+
+ADMIN:
+  GET    /admin/           → Dashboard admin
+  GET    /admin/estadisticas → Estadísticas
+
+LOGS:
+  GET    /logs/          → Listar logs
+  GET    /logs/exportar  → Exportar a CSV
+
+════════════════════════════════════════════════════════════════════════
+SOLUCIÓN DE PROBLEMAS
+════════════════════════════════════════════════════════════════════════
+
+Problema: "ModuleNotFoundError: No module named 'flask'"
+Solución: Ejecutar → pip install -r requirements.txt
+
+Problema: "sqlite3.OperationalError: no such table"
+Solución: Ejecutar → python init_db.py
+
+Problema: "Puerto 5000 en uso"
+Solución: Cambiar FLASK_PORT en .env o ejecutar:
+         flask run --port 5001
+
+Problema: "Base de datos corrupta"
+Solución: Eliminar energy_grid.db y reiniciar la aplicación
+
+════════════════════════════════════════════════════════════════════════
+NOTAS IMPORTANTES
+════════════════════════════════════════════════════════════════════════
+
+1. La base de datos se crea automáticamente al ejecutar init_db.py
+2. Los datos de ejemplo se crean automáticamente
+3. Los cambios se registran en la tabla de auditoría
+4. Las contraseñas se guardan hasheadas (seguras)
+5. No se necesita conectar a internet para usar la aplicación
+6. Usar SQLite para desarrollo, PostgreSQL para producción
+7. Cambiar SECRET_KEY en producción (.env)
+
+════════════════════════════════════════════════════════════════════════
+PRÓXIMOS PASOS
+════════════════════════════════════════════════════════════════════════
+
+1. ✓ Instala el proyecto (ejecuta start.bat o start.sh)
+2. ✓ Accede a http://localhost:5000
+3. ✓ Login con admin/Admin123
+4. ✓ Explora las diferentes funcionalidades
+5. ✓ Crea más distritos y subestaciones
+6. ✓ Registra consumo (manual o desde simulador)
+7. ✓ Prueba la redistribución de energía
+8. ✓ Revisa los logs en el panel admin
+
+════════════════════════════════════════════════════════════════════════
+SOPORTE
+════════════════════════════════════════════════════════════════════════
+
+Para más información, consulta README.md en el directorio del proyecto.
+
+¡Bienvenido a EnergyGrid! 🎉

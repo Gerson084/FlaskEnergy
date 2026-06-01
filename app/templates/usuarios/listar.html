@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Gestión de Usuarios - EnergyGrid{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="display-5">
+                <i class="fas fa-users text-primary"></i> Gestión de Usuarios
+            </h1>
+        </div>
+        <div class="col-md-4 text-end">
+            {% if session.rol == 'admin' %}
+            <a href="{{ url_for('usuarios.crear') }}" class="btn btn-primary btn-lg">
+                <i class="fas fa-plus"></i> Nuevo Usuario
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Búsqueda y Filtros -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-4">
+                    <input type="text" class="form-control" name="busqueda" placeholder="Buscar por nombre o usuario..." 
+                           value="{{ busqueda }}">
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" name="rol">
+                        <option value="">Todos los roles</option>
+                        <option value="admin" {% if rol_filtro == 'admin' %}selected{% endif %}>Administrador</option>
+                        <option value="operador" {% if rol_filtro == 'operador' %}selected{% endif %}>Operador</option>
+                        <option value="usuario" {% if rol_filtro == 'usuario' %}selected{% endif %}>Usuario</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" name="estado">
+                        <option value="">Todos los estados</option>
+                        <option value="activo" {% if estado_filtro == 'activo' %}selected{% endif %}>Activo</option>
+                        <option value="inactivo" {% if estado_filtro == 'inactivo' %}selected{% endif %}>Inactivo</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search"></i> Buscar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tabla de Usuarios -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-list"></i> Listado de Usuarios ({{ usuarios.total }})
+            </h5>
+        </div>
+        <div class="card-body">
+            {% if usuarios.items %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Usuario</th>
+                            <th>Nombre Completo</th>
+                            <th>Email</th>
+                            <th>Rol</th>
+                            <th>Departamento</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for usuario in usuarios.items %}
+                        <tr>
+                            <td><code>{{ usuario.username }}</code></td>
+                            <td>{{ usuario.nombre_completo }}</td>
+                            <td>{{ usuario.email }}</td>
+                            <td>
+                                {% if usuario.rol == 'admin' %}
+                                <span class="badge bg-danger">Admin</span>
+                                {% elif usuario.rol == 'operador' %}
+                                <span class="badge bg-warning">Operador</span>
+                                {% else %}
+                                <span class="badge bg-info">Usuario</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ usuario.departamento }}</td>
+                            <td>
+                                {% if usuario.activo %}
+                                <span class="badge bg-success">Activo</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Inactivo</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{{ url_for('usuarios.obtener', usuario_id=usuario.id) }}" 
+                                   class="btn btn-sm btn-info">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                {% if session.rol == 'admin' %}
+                                <a href="{{ url_for('usuarios.editar', usuario_id=usuario.id) }}" 
+                                   class="btn btn-sm btn-warning">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                {% if usuario.username != 'admin' %}
+                                <button class="btn btn-sm btn-danger" 
+                                        onclick="deleteItem('{{ url_for('usuarios.eliminar', usuario_id=usuario.id) }}', 'Este usuario', function() { location.reload(); })">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                                {% endif %}
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Paginación -->
+            {% if usuarios.pages > 1 %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if usuarios.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1&busqueda={{ busqueda }}&rol={{ rol_filtro }}&estado={{ estado_filtro }}">Primera</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ usuarios.prev_num }}&busqueda={{ busqueda }}&rol={{ rol_filtro }}&estado={{ estado_filtro }}">Anterior</a>
+                    </li>
+                    {% endif %}
+                    
+                    {% for page_num in usuarios.iter_pages() %}
+                        {% if page_num %}
+                            {% if page_num == usuarios.page %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ page_num }}</span>
+                            </li>
+                            {% else %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_num }}&busqueda={{ busqueda }}&rol={{ rol_filtro }}&estado={{ estado_filtro }}">{{ page_num }}</a>
+                            </li>
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if usuarios.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ usuarios.next_num }}&busqueda={{ busqueda }}&rol={{ rol_filtro }}&estado={{ estado_filtro }}">Siguiente</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ usuarios.pages }}&busqueda={{ busqueda }}&rol={{ rol_filtro }}&estado={{ estado_filtro }}">Última</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+            {% else %}
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i> No hay usuarios que mostrar.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+function deleteItem(url, itemName, callback) {
+    if (confirm('¿Está seguro de que desea eliminar ' + itemName + '?')) {
+        fetch(url, { method: 'POST' })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Eliminado correctamente');
+                    if (callback) callback();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => alert('Error: ' + error));
+    }
+}
+</script>
+{% endblock %}

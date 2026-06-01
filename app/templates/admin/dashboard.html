@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+
+{% block title %}Panel de Administración - EnergyGrid{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h1 class="display-5">
+                <i class="fas fa-cogs text-primary"></i> Panel de Administración
+            </h1>
+        </div>
+    </div>
+
+    <!-- Estadísticas Generales -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-left-primary">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Usuarios Activos
+                            </div>
+                            <div class="h3 mb-0 font-weight-bold text-gray-800">
+                                {{ stats.usuarios_activos or 0 }}
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-users fa-2x text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-left-success">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Distritos
+                            </div>
+                            <div class="h3 mb-0 font-weight-bold text-gray-800">
+                                {{ stats.distritos_totales or 0 }}
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-map-marked-alt fa-2x text-success"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-left-info">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Subestaciones
+                            </div>
+                            <div class="h3 mb-0 font-weight-bold text-gray-800">
+                                {{ stats.subestaciones_totales or 0 }}
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-project-diagram fa-2x text-info"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="card shadow-sm border-left-warning">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Registros de Consumo
+                            </div>
+                            <div class="h3 mb-0 font-weight-bold text-gray-800">
+                                {{ stats.registros_consumo or 0 }}
+                            </div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-chart-bar fa-2x text-warning"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estadísticas de Consumo -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Consumo Promedio por Distrito</h5>
+                </div>
+                <div class="card-body">
+                    <div style="height: 300px;">
+                        <canvas id="chartConsumo"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">Distribución de Usuarios por Rol</h5>
+                </div>
+                <div class="card-body">
+                    <div style="height: 300px;">
+                        <canvas id="chartRoles"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actividad Reciente -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-history"></i> Actividad Reciente del Sistema
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if stats.actividad_reciente %}
+                    <div class="list-group list-group-flush">
+                        {% for actividad in stats.actividad_reciente[:10] %}
+                        <div class="list-group-item">
+                            <div class="row">
+                                <div class="col-md-2">
+                                    <small class="text-muted">
+                                        {{ actividad.timestamp.strftime('%d/%m %H:%M') if actividad.timestamp else 'N/A' }}
+                                    </small>
+                                </div>
+                                <div class="col-md-3">
+                                    {% if actividad.usuario %}
+                                    <strong>{{ actividad.usuario.nombre_completo }}</strong>
+                                    {% else %}
+                                    <em>Sistema</em>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-4">
+                                    {{ actividad.descripcion }}
+                                </div>
+                                <div class="col-md-3 text-end">
+                                    {% if actividad.resultado == 'exitoso' %}
+                                    <span class="badge bg-success">Exitoso</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">Error</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info mb-0">
+                        <i class="fas fa-info-circle"></i> No hay actividad reciente
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Administración Rápida -->
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-tools"></i> Herramientas de Administración
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <a href="{{ url_for('usuarios.listar') }}" class="btn btn-primary btn-block w-100">
+                                <i class="fas fa-users"></i> Gestionar Usuarios
+                            </a>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <a href="{{ url_for('distritos.listar') }}" class="btn btn-success btn-block w-100">
+                                <i class="fas fa-map-marked-alt"></i> Gestionar Distritos
+                            </a>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <a href="{{ url_for('subestaciones.listar') }}" class="btn btn-info btn-block w-100">
+                                <i class="fas fa-project-diagram"></i> Gestionar Subestaciones
+                            </a>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <a href="{{ url_for('logs.listar') }}" class="btn btn-warning btn-block w-100">
+                                <i class="fas fa-history"></i> Ver Auditoría
+                            </a>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <a href="{{ url_for('main.index') }}" class="btn btn-secondary btn-block w-100">
+                                <i class="fas fa-chart-line"></i> Dashboard Principal
+                            </a>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <a href="{{ url_for('auth.perfil') }}" class="btn btn-outline-primary btn-block w-100">
+                                <i class="fas fa-user-circle"></i> Mi Perfil
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Gráfico de Consumo
+const ctxConsumo = document.getElementById('chartConsumo').getContext('2d');
+new Chart(ctxConsumo, {
+    type: 'bar',
+    data: {
+        labels: ['San Salvador', 'Santa Tecla', 'Antiguo Cuscatlán', 'Soyapango'],
+        datasets: [{
+            label: 'Consumo Promedio (kW)',
+            data: [2500, 1750, 1500, 2000],
+            backgroundColor: [
+                'rgba(54, 162, 235, 0.8)',
+                'rgba(75, 192, 192, 0.8)',
+                'rgba(153, 102, 255, 0.8)',
+                'rgba(255, 159, 64, 0.8)'
+            ],
+            borderColor: [
+                'rgba(54, 162, 235, 1)',
+                'rgba(75, 192, 192, 1)',
+                'rgba(153, 102, 255, 1)',
+                'rgba(255, 159, 64, 1)'
+            ],
+            borderWidth: 1
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+
+// Gráfico de Roles
+const ctxRoles = document.getElementById('chartRoles').getContext('2d');
+new Chart(ctxRoles, {
+    type: 'doughnut',
+    data: {
+        labels: ['Administrador', 'Operador', 'Usuario'],
+        datasets: [{
+            data: [1, 1, 1],
+            backgroundColor: [
+                'rgba(255, 99, 132, 0.8)',
+                'rgba(255, 193, 7, 0.8)',
+                'rgba(76, 175, 80, 0.8)'
+            ],
+            borderColor: [
+                'rgba(255, 99, 132, 1)',
+                'rgba(255, 193, 7, 1)',
+                'rgba(76, 175, 80, 1)'
+            ],
+            borderWidth: 1
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false
+    }
+});
+</script>
+{% endblock %}
