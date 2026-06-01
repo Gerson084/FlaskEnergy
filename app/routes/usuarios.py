@@ -183,7 +183,7 @@ def editar(usuario_id):
         rol = data.get('rol', usuario.rol)
         telefono = data.get('telefono', '').strip()
         departamento = data.get('departamento', '').strip()
-        activo = data.get('activo', 'true').lower() == 'true'
+        activo = data.get('activo') in ['true', 'True', True]
         
         # Validaciones
         if email != usuario.email and not validar_email(email):

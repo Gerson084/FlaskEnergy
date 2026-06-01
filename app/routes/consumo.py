@@ -366,7 +366,7 @@ def generar_consumo_aleatorio():
     import random
     from datetime import datetime, timedelta
     
-    subestaciones = Subestacion.query.all()
+    subestaciones = Subestacion.query.filter_by(activa=True).all()
     generados = []
     
     for sub in subestaciones:

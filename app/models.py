@@ -174,6 +174,8 @@ class Redistribucion(db.Model):
     
     # Relationships
     usuario = db.relationship('Usuario', foreign_keys=[usuario_id])
+    subestacion_origen = db.relationship('Subestacion', foreign_keys=[subestacion_origen_id])
+    subestacion_destino = db.relationship('Subestacion', foreign_keys=[subestacion_destino_id])
     
     def to_dict(self):
         return {

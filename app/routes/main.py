@@ -70,30 +70,31 @@ def dashboard_stats():
     })
 
 @main_bp.route('/api/consumo-timeline')
-def consumo_timeline():
-    """Endpoint API para datos de consumo en el tiempo (últimas 2 horas)"""
+@main_bp.route('/api/consumo-timeline/<distrito_id>')
+def consumo_timeline(distrito_id=None):
+    """Endpoint API para datos de consumo en tiempo real (últimos 2 minutos, sin agrupar)"""
     if 'user_id' not in session:
         return jsonify({'error': 'No autorizado'}), 401
     
     from datetime import datetime, timedelta
-    desde = datetime.utcnow() - timedelta(hours=2)
+    desde = datetime.utcnow() - timedelta(minutes=2)
     
-    consumos = ConsumoTemporal.query.filter(
+    query = ConsumoTemporal.query.filter(
         ConsumoTemporal.timestamp >= desde
-    ).order_by(ConsumoTemporal.timestamp.asc()).all()
+    )
     
-    # Agrupar por minuto y calcular promedio
-    datos = {}
-    for consumo in consumos:
-        minuto = consumo.timestamp.strftime('%Y-%m-%d %H:%M')
-        if minuto not in datos:
-            datos[minuto] = {'suma': 0, 'count': 0}
-        datos[minuto]['suma'] += consumo.porcentaje_uso
-        datos[minuto]['count'] += 1
+    if distrito_id:
+        query = query.filter_by(distrito_id=distrito_id)
+    
+    consumos = query.order_by(ConsumoTemporal.timestamp.asc()).all()
     
     timeline = [
-        {'timestamp': k, 'promedio_uso': round(v['suma'] / v['count'], 2)}
-        for k, v in sorted(datos.items())
+        {
+            'timestamp': c.timestamp.strftime('%H:%M:%S'),
+            'promedio_uso': round(c.porcentaje_uso, 2),
+            'subestacion_id': c.subestacion_id
+        }
+        for c in consumos
     ]
     
     return jsonify(timeline)

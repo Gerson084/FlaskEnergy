@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}Redistribuciones - EnergyGrid{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h1 class="display-5">
+                <i class="fas fa-exchange-alt text-info"></i> Redistribuciones de Energía
+            </h1>
+            <p class="text-muted">Historial de redistribuciones automáticas y manuales</p>
+        </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-4">
+                    <input type="text" class="form-control" name="busqueda" placeholder="Buscar por ID o razón..." value="{{ busqueda }}">
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" name="estado">
+                        <option value="">Todos los estados</option>
+                        <option value="activa" {% if estado_filtro == 'activa' %}selected{% endif %}>Activa</option>
+                        <option value="completada" {% if estado_filtro == 'completada' %}selected{% endif %}>Completada</option>
+                        <option value="pausada" {% if estado_filtro == 'pausada' %}selected{% endif %}>Pausada</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" name="tipo">
+                        <option value="">Todos los tipos</option>
+                        <option value="automatica" {% if tipo_filtro == 'automatica' %}selected{% endif %}>Automática</option>
+                        <option value="manual" {% if tipo_filtro == 'manual' %}selected{% endif %}>Manual</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-info w-100">
+                        <i class="fas fa-search"></i> Filtrar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tabla -->
+    <div class="card shadow-sm">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-list"></i> Redistribuciones ({{ redistribuciones.total }})
+            </h5>
+        </div>
+        <div class="card-body">
+            {% if redistribuciones.items %}
+            <div class="table-responsive">
+                <table class="table table-hover table-sm">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Origen</th>
+                            <th>Destino</th>
+                            <th>Energía</th>
+                            <th>Tipo</th>
+                            <th>Estado</th>
+                            <th>Inicio</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in redistribuciones.items %}
+                        <tr>
+                            <td><code>#{{ r.id }}</code></td>
+                            <td>
+                                <small><code>{{ r.subestacion_origen_id }}</code></small><br>
+                                {% if r.subestacion_origen %}
+                                <small class="text-muted">{{ r.subestacion_origen.nombre }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small><code>{{ r.subestacion_destino_id }}</code></small><br>
+                                {% if r.subestacion_destino %}
+                                <small class="text-muted">{{ r.subestacion_destino.nombre }}</small>
+                                {% endif %}
+                            </td>
+                            <td><strong>{{ r.energia_redistribuida_kw }} kW</strong></td>
+                            <td>
+                                {% if r.tipo_redistribucion == 'automatica' %}
+                                <span class="badge bg-info">Automática</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Manual</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if r.estado == 'activa' %}
+                                <span class="badge bg-success">Activa</span>
+                                {% elif r.estado == 'completada' %}
+                                <span class="badge bg-primary">Completada</span>
+                                {% elif r.estado == 'pausada' %}
+                                <span class="badge bg-warning">Pausada</span>
+                                {% endif %}
+                            </td>
+                            <td><small>{{ r.timestamp_inicio.strftime('%d/%m %H:%M') }}</small></td>
+                            <td>
+                                <a href="#" class="btn btn-sm btn-info" onclick="verDetalle({{ r.id }})">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if redistribuciones.pages > 1 %}
+            <nav>
+                <ul class="pagination justify-content-center">
+                    {% if redistribuciones.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1&estado={{ estado_filtro }}&tipo={{ tipo_filtro }}&busqueda={{ busqueda }}">Primera</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ redistribuciones.prev_num }}&estado={{ estado_filtro }}&tipo={{ tipo_filtro }}&busqueda={{ busqueda }}">Anterior</a>
+                    </li>
+                    {% endif %}
+                    {% for p in redistribuciones.iter_pages() %}
+                        {% if p %}
+                        <li class="page-item {% if p == redistribuciones.page %}active{% endif %}">
+                            <a class="page-link" href="?page={{ p }}&estado={{ estado_filtro }}&tipo={{ tipo_filtro }}&busqueda={{ busqueda }}">{{ p }}</a>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
+                    {% if redistribuciones.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ redistribuciones.next_num }}&estado={{ estado_filtro }}&tipo={{ tipo_filtro }}&busqueda={{ busqueda }}">Siguiente</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ redistribuciones.pages }}&estado={{ estado_filtro }}&tipo={{ tipo_filtro }}&busqueda={{ busqueda }}">Última</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+            {% else %}
+            <div class="alert alert-info mb-0">
+                <i class="fas fa-info-circle"></i> No hay redistribuciones registradas.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function verDetalle(id) {
+    fetch(`/redistribuciones/${id}`)
+        .then(r => r.json())
+        .then(data => {
+            const r = data;
+            const info = [
+                `ID: #${r.id}`,
+                `Origen: ${r.subestacion_origen_id} → Destino: ${r.subestacion_destino_id}`,
+                `Energía: ${r.energia_redistribuida_kw} kW (${r.porcentaje_redistribuido}%)`,
+                `Tipo: ${r.tipo_redistribucion}`,
+                `Estado: ${r.estado}`,
+                `Razón: ${r.razon}`,
+                `Inicio: ${r.timestamp_inicio || 'N/A'}`,
+                `Fin: ${r.timestamp_fin || 'En curso'}`,
+                `Consumo origen antes: ${r.consumo_origen_antes} kW`,
+                `Consumo origen después: ${r.consumo_origen_despues || 'Pendiente'} kW`
+            ].join('\n');
+            alert(info);
+        })
+        .catch(e => alert('Error al cargar detalle'));
+}
+</script>
+{% endblock %}

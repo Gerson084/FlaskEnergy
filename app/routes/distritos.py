@@ -170,7 +170,7 @@ def editar(distrito_id):
         descripcion = data.get('descripcion', '').strip()
         poblacion = data.get('poblacion_estimada', 0, type=int)
         demanda_pico = data.get('demanda_pico_kw', 0, type=float)
-        activo = data.get('activo', 'true').lower() == 'true'
+        activo = data.get('activo') in ['true', 'True', True]
         
         # Validaciones
         valido, msg = validar_nombre(nombre)
@@ -188,6 +188,9 @@ def editar(distrito_id):
             return (jsonify({'error': msg}), 400) if request.is_json else \
                    render_template('distritos/editar.html', distrito=distrito, error=msg)
         
+        # Guardar estado anterior del activo
+        estaba_activo = distrito.activo
+        
         # Actualizar
         distrito.nombre = nombre
         distrito.latitud = float(latitud)
@@ -196,6 +199,13 @@ def editar(distrito_id):
         distrito.poblacion_estimada = poblacion
         distrito.demanda_pico_kw = demanda_pico
         distrito.activo = activo
+        
+        # Si se desactivó el distrito, desactivar todas sus subestaciones
+        if estaba_activo and not activo:
+            subestaciones = Subestacion.query.filter_by(distrito=distrito.id).all()
+            for sub in subestaciones:
+                sub.activa = False
+                sub.estado_operativo = 'inactiva'
         
         db.session.commit()
         

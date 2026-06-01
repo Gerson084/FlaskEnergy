@@ -1,5 +1,5 @@
 """Routes for energy redistribution management"""
-from flask import Blueprint, request, jsonify, session, redirect, url_for
+from flask import Blueprint, request, jsonify, render_template, session, redirect, url_for
 from datetime import datetime
 from app.database import db
 from app.models import Redistribucion, Distrito, Subestacion, ConsumoTemporal, AuditoriaLog
@@ -38,7 +38,7 @@ def es_admin_u_operador():
 def listar():
     """Listar redistribuciones de energía"""
     if 'user_id' not in session:
-        return jsonify({'error': 'No autorizado'}), 401
+        return redirect(url_for('auth.login'))
     
     pagina = request.args.get('page', 1, type=int)
     busqueda = request.args.get('busqueda', '').strip()
@@ -52,7 +52,9 @@ def listar():
             db.or_(
                 Redistribucion.distrito_origen_id.ilike(f'%{busqueda}%'),
                 Redistribucion.distrito_destino_id.ilike(f'%{busqueda}%'),
-                Redistribucion.razon.ilike(f'%{busqueda}%')
+                Redistribucion.razon.ilike(f'%{busqueda}%'),
+                Redistribucion.subestacion_origen_id.ilike(f'%{busqueda}%'),
+                Redistribucion.subestacion_destino_id.ilike(f'%{busqueda}%')
             )
         )
     
@@ -62,14 +64,21 @@ def listar():
     if tipo_filtro:
         query = query.filter_by(tipo_redistribucion=tipo_filtro)
     
-    redistribuciones = query.order_by(Redistribucion.timestamp_inicio.desc()).paginate(page=pagina, per_page=10)
+    redistribuciones = query.order_by(Redistribucion.timestamp_inicio.desc()).paginate(page=pagina, per_page=15)
     
-    return jsonify({
-        'redistribuciones': [r.to_dict() for r in redistribuciones.items],
-        'total': redistribuciones.total,
-        'paginas': redistribuciones.pages,
-        'pagina_actual': pagina
-    }), 200
+    if request.is_json or request.args.get('format') == 'json':
+        return jsonify({
+            'redistribuciones': [r.to_dict() for r in redistribuciones.items],
+            'total': redistribuciones.total,
+            'paginas': redistribuciones.pages,
+            'pagina_actual': pagina
+        }), 200
+    
+    return render_template('redistribuciones/listar.html',
+                         redistribuciones=redistribuciones,
+                         busqueda=busqueda,
+                         estado_filtro=estado_filtro,
+                         tipo_filtro=tipo_filtro)
 
 @redistribuciones_bp.route('/crear', methods=['POST'])
 def crear():
@@ -105,7 +114,7 @@ def crear():
         distrito_destino_id = subestacion_destino.distrito
     
     if distrito_origen_id == distrito_destino_id:
-        return jsonify({'error': 'No puedes redistribuir al mismo distrito'}), 400
+        pass  # Permitir redistribución dentro del mismo distrito
     
     distrito_origen = Distrito.query.get_or_404(distrito_origen_id)
     distrito_destino = Distrito.query.get_or_404(distrito_destino_id)
@@ -272,114 +281,21 @@ def obtener(redistribucion_id):
     return jsonify(redistribucion.to_dict()), 200
 
 @redistribuciones_bp.route('/verificar-sobrecarga', methods=['GET', 'POST'])
-def verificar_sobrecarga():
-    """Verificar subestaciones en sobrecarga y crear redistribuciones automáticas"""
-    if 'user_id' not in session:
-        return jsonify({'error': 'No autorizado'}), 401
-    
-    if session.get('rol') not in ['admin', 'operador']:
-        return jsonify({'error': 'No tienes permisos'}), 403
-    
-    # Obtener todas las subestaciones con consumo reciente > 95%
-    from datetime import timedelta
-    desde = datetime.utcnow() - timedelta(minutes=10)
-    
-    sobrecargadas = db.session.query(ConsumoTemporal).filter(
-        ConsumoTemporal.timestamp >= desde,
-        ConsumoTemporal.porcentaje_uso > 95
-    ).all()
-    
-    redistribuciones_creadas = []
-    
-    for consumo in sobrecargadas:
-        subestacion_problema = Subestacion.query.get(consumo.subestacion_id)
-        if not subestacion_problema:
-            continue
-        
-        # Buscar subestación en el mismo distrito con menor consumo
-        subestaciones_mismo_distrito = Subestacion.query.filter_by(
-            distrito=subestacion_problema.distrito
-        ).all()
-        
-        mejor_subestacion = None
-        menor_consumo = float('inf')
-        
-        for sub in subestaciones_mismo_distrito:
-            if sub.id == subestacion_problema.id:
-                continue
-            
-            ultimo_consumo = ConsumoTemporal.query.filter_by(
-                subestacion_id=sub.id
-            ).order_by(ConsumoTemporal.timestamp.desc()).first()
-            
-            consumo_actual = ultimo_consumo.porcentaje_uso if ultimo_consumo else 0
-            
-            if consumo_actual < menor_consumo:
-                menor_consumo = consumo_actual
-                mejor_subestacion = sub
-        
-        # Si encontramos una subestación receptora con menor consumo
-        if mejor_subestacion and menor_consumo < 75:  # Solo si está por debajo del 75%
-            # Calcular energía a redistribuir (reducir a 90% si está > 95%)
-            energia_a_redistribuir = (consumo.porcentaje_uso - 90) / 100 * subestacion_problema.capacidad_kw
-            
-            # Verificar que no exista ya una redistribución activa similar
-            existe = Redistribucion.query.filter_by(
-                subestacion_origen_id=subestacion_problema.id,
-                subestacion_destino_id=mejor_subestacion.id,
-                estado='activa',
-                tipo_redistribucion='automatica'
-            ).first()
-            
-            if not existe:
-                nueva_redistribucion = Redistribucion(
-                    distrito_origen_id=subestacion_problema.distrito,
-                    distrito_destino_id=mejor_subestacion.distrito,
-                    subestacion_origen_id=subestacion_problema.id,
-                    subestacion_destino_id=mejor_subestacion.id,
-                    energia_redistribuida_kw=energia_a_redistribuir,
-                    porcentaje_redistribuido=(energia_a_redistribuir / subestacion_problema.capacidad_kw) * 100,
-                    tipo_redistribucion='automatica',
-                    razon=f'Redistribución automática: sobrecarga detectada ({consumo.porcentaje_uso:.2f}%)',
-                    usuario_id=session['user_id'],
-                    consumo_origen_antes=consumo.consumo_kw,
-                    consumo_destino_antes=0,
-                    estado='activa'
-                )
-                
-                db.session.add(nueva_redistribucion)
-                db.session.commit()
-                
-                registrar_auditoria(
-                    session['user_id'], 'crear', 'redistribuciones', nueva_redistribucion.id,
-                    descripcion=f'Redistribución automática activada: {subestacion_problema.id} (consumo {consumo.porcentaje_uso:.2f}%)',
-                    valores_nuevos=nueva_redistribucion.to_dict()
-                )
-                
-                redistribuciones_creadas.append(nueva_redistribucion.to_dict())
-    
-    return jsonify({
-        'success': True,
-        'redistribuciones_creadas': redistribuciones_creadas,
-        'total': len(redistribuciones_creadas)
-    }), 200
 
 @redistribuciones_bp.route('/buscar-receptor/<subestacion_origen_id>', methods=['GET'])
 def buscar_receptor(subestacion_origen_id):
-    """Buscar subestación receptora con menor consumo para redistribuir energía"""
+    """Buscar subestación receptora verde (<50%) en cualquier distrito para redistribuir energía"""
     if 'user_id' not in session:
         return jsonify({'error': 'No autorizado'}), 401
     
     subestacion_origen = Subestacion.query.get_or_404(subestacion_origen_id)
     
-    # Obtener todas las subestaciones en el mismo distrito
-    subestaciones_disponibles = Subestacion.query.filter_by(
-        distrito=subestacion_origen.distrito
-    ).all()
+    # Obtener TODAS las subestaciones (cualquier distrito)
+    todas_subestaciones = Subestacion.query.all()
     
     receptores = []
     
-    for sub in subestaciones_disponibles:
+    for sub in todas_subestaciones:
         if sub.id == subestacion_origen_id:
             continue
         
@@ -389,22 +305,41 @@ def buscar_receptor(subestacion_origen_id):
         
         consumo_actual = ultimo_consumo.porcentaje_uso if ultimo_consumo else 0
         
-        # Solo mostrar subestaciones con consumo < 85%
-        if consumo_actual < 85:
+        # Solo mostrar subestaciones verdes (< 50%)
+        if consumo_actual < 50:
+            # Obtener nombre del distrito
+            distrito_nombre = sub.distrito
+            distrito_obj = Distrito.query.get(sub.distrito)
+            if distrito_obj:
+                distrito_nombre = distrito_obj.nombre
+            
             receptores.append({
                 'id': sub.id,
                 'nombre': sub.nombre,
+                'distrito_id': sub.distrito,
+                'distrito_nombre': distrito_nombre,
                 'capacidad_kw': sub.capacidad_kw,
                 'consumo_actual_porcentaje': consumo_actual,
                 'consumo_actual_kw': ultimo_consumo.consumo_kw if ultimo_consumo else 0,
-                'disponible_kw': (100 - consumo_actual) / 100 * sub.capacidad_kw
+                'disponible_kw': round((100 - consumo_actual) / 100 * sub.capacidad_kw, 2)
             })
     
-    # Ordenar por menor consumo
+    # Ordenar por menor consumo (más verde primero)
     receptores.sort(key=lambda x: x['consumo_actual_porcentaje'])
     
+    # Incluir info del origen
+    distrito_origen = Distrito.query.get(subestacion_origen.distrito)
+    
     return jsonify({
-        'subestacion_origen': subestacion_origen.to_dict(),
+        'subestacion_origen': {
+            **subestacion_origen.to_dict(),
+            'distrito_nombre': distrito_origen.nombre if distrito_origen else subestacion_origen.distrito,
+            'consumo_actual_porcentaje': ultimo_consumo_origen.porcentaje_uso if (
+                ultimo_consumo_origen := ConsumoTemporal.query.filter_by(
+                    subestacion_id=subestacion_origen.id
+                ).order_by(ConsumoTemporal.timestamp.desc()).first()
+            ) else 0
+        },
         'receptores_disponibles': receptores,
         'total': len(receptores)
     }), 200

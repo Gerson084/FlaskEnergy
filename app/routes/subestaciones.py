@@ -192,7 +192,7 @@ def editar(subestacion_id):
         voltaje = data.get('voltaje', subestacion.voltaje)
         frecuencia = data.get('frecuencia', subestacion.frecuencia)
         estado = data.get('estado_operativo', subestacion.estado_operativo)
-        activa = data.get('activa', 'true').lower() == 'true'
+        activa = data.get('activa') in ['true', 'True', True]
         
         # Validaciones
         valido, msg = validar_nombre(nombre)
@@ -286,8 +286,8 @@ def obtener(subestacion_id):
 
 @subestaciones_bp.route('/api/todas')
 def api_todas_subestaciones():
-    """Endpoint público para obtener todas las subestaciones (para mapas/APIs externas)"""
-    subestaciones = Subestacion.query.all()
+    """Endpoint público para obtener subestaciones activas (para mapas/APIs externas)"""
+    subestaciones = Subestacion.query.filter_by(activa=True).all()
     return jsonify({
         'subestaciones': [s.to_dict() for s in subestaciones],
         'total': len(subestaciones)

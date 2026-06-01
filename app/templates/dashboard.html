@@ -112,10 +112,13 @@
     <div class="row mb-4">
         <div class="col-lg-6">
             <div class="card shadow-sm">
-                <div class="card-header bg-info text-white">
+                <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
                     <h5 class="mb-0">
-                        <i class="fas fa-chart-line"></i> Consumo en Tiempo Real (últimas 2 horas)
+                        <i class="fas fa-chart-line"></i> Consumo en Tiempo Real <span id="chart-subtitle" class="small">(todos los distritos)</span>
                     </h5>
+                    <button class="btn btn-sm btn-light" onclick="limpiarFiltroDistrito()" id="btn-limpiar-filtro" style="display:none">
+                        <i class="fas fa-times"></i> Mostrar todos
+                    </button>
                 </div>
                 <div class="card-body">
                     <canvas id="consumptionChart"></canvas>
@@ -176,15 +179,8 @@
         <div class="card shadow-sm">
             <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
                 <h5 class="mb-0">
-                    <i class="fas fa-exchange-alt"></i> Redistribuciones Activas y Control de Sobrecarga
+                    <i class="fas fa-exchange-alt"></i> Redistribuciones Activas
                 </h5>
-                <div>
-                    {% if session.get('rol') in ['admin', 'operador'] %}
-                    <button class="btn btn-sm btn-warning" onclick="verificarSobrecargaAutomatico(this)">
-                        <i class="fas fa-bolt"></i> Verificar Sobrecarga
-                    </button>
-                    {% endif %}
-                </div>
             </div>
             <div class="card-body">
                 <div id="redistribuciones-container">
@@ -294,6 +290,7 @@ document.addEventListener('DOMContentLoaded', function() {
 // Almacenar referencias a marcadores para actualizar luego
 window.energyMapMarkers = {};
 window.allSubestaciones = [];
+window.selectedDistrito = null; // null = todos los distritos
 
 function initializeDashboard() {
     // Generar primeros datos de consumo
@@ -334,7 +331,10 @@ function updateDashboard() {
     });
     
     // Actualizar timeline de consumo
-    fetch('/api/consumo-timeline')
+    const url = window.selectedDistrito
+        ? `/api/consumo-timeline/${window.selectedDistrito}`
+        : '/api/consumo-timeline';
+    fetch(url)
         .then(r => r.json())
         .then(data => updateConsumptionChart(data));
     
@@ -581,9 +581,13 @@ function updateTopDistritos() {
             }
             
             let html = '<ul class="list-group">';
-            data.distritos.slice(0, 5).forEach(dist => {
+            data.distritos.forEach(dist => {
+                const activo = dist.id === window.selectedDistrito ? 'active' : '';
                 html += `
-                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <li class="list-group-item d-flex justify-content-between align-items-center distrito-item ${activo}"
+                        onclick="seleccionarDistrito('${dist.id}', '${dist.nombre}')"
+                        style="cursor:pointer; transition: 0.2s;"
+                        title="Click para ver consumo de ${dist.nombre}">
                         <span>${dist.nombre}</span>
                         <span class="badge bg-primary rounded-pill">${dist.demanda_pico_kw} kW</span>
                     </li>
@@ -594,10 +598,24 @@ function updateTopDistritos() {
         });
 }
 
+function seleccionarDistrito(id, nombre) {
+    window.selectedDistrito = id;
+    document.getElementById('chart-subtitle').textContent = `(${nombre})`;
+    document.getElementById('btn-limpiar-filtro').style.display = 'inline-block';
+    updateDashboard();
+}
+
+function limpiarFiltroDistrito() {
+    window.selectedDistrito = null;
+    document.getElementById('chart-subtitle').textContent = '(todos los distritos)';
+    document.getElementById('btn-limpiar-filtro').style.display = 'none';
+    updateDashboard();
+}
+
 // ========== FUNCIONES DE REDISTRIBUCIÓN Y SIMULADOR ==========
 
 function updateRedistribuciones() {
-    fetch('/redistribuciones/?estado=activa')
+    fetch('/redistribuciones/?format=json&estado=activa')
         .then(r => r.json())
         .then(data => {
             const container = document.getElementById('redistribuciones-container');
@@ -652,191 +670,6 @@ function pausarRedistribucion(id) {
             if (data.success) {
                 updateRedistribuciones();
             }
-        });
-}
-
-function verificarSobrecargaAutomatico(btn) {
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verificando...';
-    
-    fetch('/redistribuciones/verificar-sobrecarga', { method: 'POST' })
-        .then(r => r.json())
-        .then(data => {
-            if (data.total > 0) {
-                alert(`Se crearon ${data.total} redistribuciones automáticas por sobrecarga!`);
-            } else {
-                alert('No se detectaron subestaciones con sobrecarga crítica (>95%).');
-            }
-            updateRedistribuciones();
-            updateDashboard();
-        })
-        .catch(e => alert('Error al verificar sobrecarga'))
-        .finally(() => {
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fas fa-bolt"></i> Verificar Sobrecarga';
-        });
-}
-
-// Cargar subestaciones en los selects
-function cargarSubestacionesSimulador() {
-    fetch('/subestaciones/api/todas')
-        .then(r => r.json())
-        .then(data => {
-            if (data.subestaciones) {
-                // Select del simulador
-                const simSelect = document.getElementById('sim-subestacion');
-                if (simSelect) {
-                    data.subestaciones.forEach(sub => {
-                        const opt = document.createElement('option');
-                        opt.value = sub.id;
-                        opt.textContent = `${sub.nombre} (${sub.id}) - ${sub.capacidad_kw} kW`;
-                        simSelect.appendChild(opt);
-                    });
-                }
-                // Select de redistribución manual - origen
-                const manualOrigen = document.getElementById('manual-origen');
-                if (manualOrigen) {
-                    data.subestaciones.forEach(sub => {
-                        const opt = document.createElement('option');
-                        opt.value = sub.id;
-                        opt.textContent = `${sub.nombre} (${sub.id}) - ${sub.capacidad_kw} kW`;
-                        manualOrigen.appendChild(opt);
-                    });
-                }
-            }
-        });
-}
-
-function buscarReceptoresManual() {
-    const subestacionId = document.getElementById('manual-origen').value;
-    const destinoSelect = document.getElementById('manual-destino');
-    const infoDiv = document.getElementById('receptores-info');
-    
-    // Limpiar destino
-    destinoSelect.innerHTML = '<option value="">Buscando receptores...</option>';
-    infoDiv.innerHTML = '';
-    
-    if (!subestacionId) {
-        destinoSelect.innerHTML = '<option value="">Selecciona origen primero...</option>';
-        return;
-    }
-    
-    fetch(`/redistribuciones/buscar-receptor/${subestacionId}`)
-        .then(r => r.json())
-        .then(data => {
-            destinoSelect.innerHTML = '';
-            if (data.receptores_disponibles && data.receptores_disponibles.length > 0) {
-                data.receptores_disponibles.forEach(rec => {
-                    const opt = document.createElement('option');
-                    opt.value = rec.id;
-                    opt.textContent = `${rec.nombre} (${rec.consumo_actual_porcentaje}% - ${rec.disponible_kw} kW disp.)`;
-                    destinoSelect.appendChild(opt);
-                });
-                infoDiv.innerHTML = `<div class="alert alert-success">Se encontraron ${data.total} subestaciones receptoras disponibles.</div>`;
-            } else {
-                destinoSelect.innerHTML = '<option value="">No hay receptores disponibles</option>';
-                infoDiv.innerHTML = '<div class="alert alert-warning">No se encontraron subestaciones con suficiente capacidad disponible en el mismo distrito.</div>';
-            }
-        })
-        .catch(e => {
-            destinoSelect.innerHTML = '<option value="">Error al buscar receptores</option>';
-            infoDiv.innerHTML = '<div class="alert alert-danger">Error al buscar receptores.</div>';
-        });
-}
-
-function ejecutarRedistribucionManual(btn) {
-    const subestacionOrigen = document.getElementById('manual-origen').value;
-    const subestacionDestino = document.getElementById('manual-destino').value;
-    const energia = document.getElementById('manual-energia').value;
-    const razon = document.getElementById('manual-razon').value.trim();
-    
-    if (!subestacionOrigen || !subestacionDestino) {
-        alert('Selecciona subestación origen y destino');
-        return;
-    }
-    if (!energia || energia <= 0) {
-        alert('Ingresa una cantidad de energía válida');
-        return;
-    }
-    if (!razon) {
-        alert('Ingresa una razón para la redistribución');
-        return;
-    }
-    if (subestacionOrigen === subestacionDestino) {
-        alert('No puedes redistribuir a la misma subestación');
-        return;
-    }
-    
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Redistribuyendo...';
-    
-    const payload = {
-        distrito_origen_id: '',
-        distrito_destino_id: '',
-        subestacion_origen_id: subestacionOrigen,
-        subestacion_destino_id: subestacionDestino,
-        energia_redistribuida_kw: parseFloat(energia),
-        tipo_redistribucion: 'manual',
-        razon: razon
-    };
-    
-    fetch('/redistribuciones/crear', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-    })
-        .then(r => r.json())
-        .then(data => {
-            if (data.success) {
-                alert(`Redistribución creada exitosamente!`);
-                updateRedistribuciones();
-                updateDashboard();
-            } else {
-                alert('Error: ' + (data.error || 'Desconocido'));
-            }
-        })
-        .catch(e => alert('Error de conexión'))
-        .finally(() => {
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fas fa-exchange-alt"></i> Redistribuir';
-        });
-}
-
-function generarPicoConsumo(btn) {
-    const subestacion_id = document.getElementById('sim-subestacion').value;
-    const porcentaje = document.getElementById('sim-porcentaje').value;
-    
-    if (!subestacion_id) {
-        alert('Selecciona una subestación');
-        return;
-    }
-    if (!porcentaje || porcentaje < 1) {
-        alert('Porcentaje de consumo inválido');
-        return;
-    }
-    
-    btn.disabled = true;
-    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generando...';
-    
-    fetch('/consumo/generar-pico', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ subestacion_id, porcentaje_consumo: parseFloat(porcentaje) })
-    })
-        .then(r => r.json())
-        .then(data => {
-            if (data.success) {
-                alert(`Pico generado! Subestación ${subestacion_id} al ${porcentaje}%`);
-                updateDashboard();
-                updateRedistribuciones();
-            } else {
-                alert('Error: ' + (data.error || 'Desconocido'));
-            }
-        })
-        .catch(e => alert('Error de conexión'))
-        .finally(() => {
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fas fa-zap"></i> Generar Pico';
         });
 }
 
